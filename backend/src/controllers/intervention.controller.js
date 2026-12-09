@@ -105,3 +105,40 @@ export async function getIntervention(req, res, next){
         next(error)
     }
 }
+
+export async function getInterventionById(req, res, next) {
+    try{
+        const {id} = req.params
+        
+        if(!mongoose.isObjectIdOrHexString(id)){
+            return res.status(400).json({
+                message_error : "Invalide Form ID !"
+            })
+        }
+
+        const findIntervention = await Intervention.findById(id)
+
+        if(!findIntervention){
+            return res.status(404).json({
+                message_error : "Aucune Intervention !"
+            })
+        }
+
+        const userId = req.user._id.toString()
+
+        const isOwner = req.user.role === "client" && findIntervention.client?.toString() === userId
+        const isAssign = req.user.role === "technicien" && findIntervention.technician?.toString() === userId
+
+        if(!isOwner && !isAssign){
+            return res.status(403).json({
+                message_error: "Acces Interdit"
+            })
+        }
+
+        return res.status(200).json({
+            intervention : findIntervention
+        })
+    }catch(error){
+        next(error)
+    }
+}
