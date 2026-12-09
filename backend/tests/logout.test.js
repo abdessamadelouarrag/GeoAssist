@@ -11,10 +11,11 @@ import app from '../src/app.js';
 import User from '../src/models/User.js';
 import RevokedToken from '../src/models/RevokedToken.js';
 import { verifyToken } from '../src/middlewares/validation.middleware.js';
+import { getMongoUri } from '../src/config/db.js';
 
 test('logout revokes only the current session for clients and technicians', async (t) => {
   process.env.JWT_TOKEN = randomUUID();
-  const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/geoassist';
+  const uri = getMongoUri(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/geoassist');
   const dbName = `geoassist_logout_test_${randomUUID().replaceAll('-', '')}`;
   const options = { dbName, serverSelectionTimeoutMS: 5000 };
   let server;

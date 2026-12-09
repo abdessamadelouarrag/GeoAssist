@@ -1,11 +1,22 @@
 import mongoose from 'mongoose';
 
-async function connectDB() {
-  if (!process.env.MONGODB_URI) {
+export function getMongoUri(uri = process.env.MONGODB_URI, inDocker = process.env.DOCKER_CONTAINER === 'true') {
+  if (!uri) {
     throw new Error('MONGODB_URI is required. Configure it in your .env file.');
   }
 
-  await mongoose.connect(process.env.MONGODB_URI);
+  if (inDocker) {
+    return uri.replace(
+      /^(mongodb:\/\/(?:[^@/]+@)?)(localhost|127\.0\.0\.1|\[::1\])(?=[:/?]|$)/i,
+      '$1host.docker.internal'
+    );
+  }
+
+  return uri;
+}
+
+async function connectDB() {
+  await mongoose.connect(getMongoUri());
   console.log('MongoDB connected');
 }
 
