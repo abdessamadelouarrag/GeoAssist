@@ -103,3 +103,21 @@ export async function logout(req, res, next) {
         next(error);
     }
 }
+
+export async function me(req, res){
+    try{
+        const user = await User.findById(req.user._id).select("name email role")
+        if(!user){
+            return res.status(404).json({
+                message_error : "Introvale User !"
+            })
+        }
+        return res.status(200).json({
+            user : user
+        })
+    }catch(error){
+        return res.status(500).json({
+            message_error : "Server Error !"
+        })
+    }
+}
