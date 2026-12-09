@@ -4,6 +4,7 @@ import { register, login, logout, me } from '../controllers/auth.controller.js';
 import { verifyToken } from '../middlewares/validation.middleware.js';
 import sectorRoutes from './sectors.route.js'
 import siteRoutes from './site.route.js'
+import interventionRoutes from './intervention.route.js';
 
 const router = express.Router();
 
@@ -22,5 +23,7 @@ router.use(sectorRoutes)
 //part sites
 router.use(siteRoutes)
 
+//part interventions
+router.use(interventionRoutes)
 
 export default router;
