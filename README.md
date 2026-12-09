@@ -11,10 +11,13 @@ Pour une nouvelle installation, copier `.env.example` vers `.env` :
 
 ```powershell
 Copy-Item .env.example .env
+Copy-Item backend/.env.example backend/.env
 ```
 
-Choisir une valeur personnelle pour `JWT_TOKEN` dans ce fichier.
-Si `.env` existe deja, conserver sa configuration.
+Configurer `MONGODB_URI` et `JWT_TOKEN` dans `backend/.env`.
+Le `.env` a la racine contient le port du frontend (`FRONTEND_PORT`).
+Si ces fichiers existent deja, conserver leur configuration.
+Le serveur MongoDB indique par `MONGODB_URI` doit etre lance.
 
 ```sh
 docker compose up --build -d --wait
@@ -22,13 +25,17 @@ docker compose up --build -d --wait
 
 Ouvrir http://localhost:8081/login.
 Le frontend est servi par Nginx, qui transmet `/api` au backend.
-MongoDB et le backend communiquent sur le reseau Docker.
-La configuration Docker utilise le `.env` a la racine ; les `.env` du frontend
-et du backend restent reserves au lancement sans Docker.
+Le backend Docker lit `backend/.env` et utilise la meme base MongoDB que le
+backend lance sans Docker. Pour une URI locale (`127.0.0.1`, `localhost` ou `::1`),
+le backend utilise `host.docker.internal` depuis Docker pour atteindre MongoDB
+sur l'ordinateur. Le fichier `.env` ne change pas.
+Une URI distante (par exemple Atlas) est utilisee telle quelle.
 
 ## Comptes de demonstration
 
-Apres le premier demarrage, creer les deux comptes :
+Apres le premier demarrage, remplir la base avec les donnees de demonstration.
+Elles sont regroupees dans `backend/src/seeders/seeder.js` : 4 utilisateurs,
+3 secteurs, 6 sites et 10 interventions avec historique.
 
 ```sh
 docker compose exec backend npm run seed
@@ -38,9 +45,11 @@ docker compose exec backend npm run seed
 | --- | --- | --- |
 | Client | client@geoassist.test | Client123! |
 | Technicien | technicien@geoassist.test | Technicien123! |
+| Client | client2@geoassist.test | Client123! |
+| Technicien | technicien2@geoassist.test | Technicien123! |
 
-Le seeder conserve les comptes existants. La base Docker est independante
-de votre base MongoDB locale.
+Le seeder conserve les comptes existants et remplit la base configuree dans
+`backend/.env`.
 
 ## Commandes utiles
 
@@ -51,10 +60,18 @@ docker compose exec backend npm test
 docker compose down
 ```
 
-Les donnees MongoDB sont conservees dans le volume `mongodb_data`, meme apres
-`docker compose down`.
 Apres une modification du code, relancer `docker compose up --build -d --wait`.
+Apres une modification de `backend/.env`, relancer `docker compose up -d --wait backend`.
 Pour utiliser un autre port, modifier `FRONTEND_PORT` dans le `.env` a la racine
 puis relancer cette commande.
 
 L'API peut etre verifiee sur http://localhost:8081/api/health.
+
+## Ancienne base MongoDB Docker
+
+Le service MongoDB Docker reste disponible via le profil `docker-db`, avec ses
+donnees dans le volume `mongodb_data`. Il n'est pas demarre par defaut.
+Pour reutiliser cette base, configurer
+`MONGODB_URI=mongodb://mongodb:27017/geoassist` dans `backend/.env`, puis lancer
+`docker compose --profile docker-db up --build -d --wait`.
+Changer l'URI ne deplace pas les donnees entre les bases.
