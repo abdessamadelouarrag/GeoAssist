@@ -60,3 +60,48 @@ export async function createIntervention(req, res, next) {
         next(error)
     }
 }
+
+export async function getIntervention(req, res, next){
+    try{
+        const {status, sector} = req.query
+        const filter = {}
+
+        if(req.user.role === "client"){
+            filter.client = req.user._id
+        }else if(req.user.role === "technicien"){
+            filter.technician = req.user._id
+        }else{
+            return res.status(403).json({
+                message_error : "Acces Interdit !"
+            })
+        }
+
+        const allowedStatuses = ["a_prendre_en_charge", "affectee", "en_cours", "terminee"]
+
+        if(status !== undefined){
+            if(!allowedStatuses.includes(status)){
+                return res.status(400).json({
+                    message_error : "Statut invalide"
+                })
+            }
+            filter.status = status
+        }
+
+        if(sector !== undefined){
+            if(!mongoose.isObjectIdOrHexString(sector)){
+                return res.status(400).json({
+                    message_error : "ID secteur invalide"
+                })
+            }
+            filter.sector = sector
+        }
+
+        const interventions = await Intervention.find(filter).populate("site", "name address").populate("sector", "code label isActive").sort({createdAt: -1})
+
+        return res.status(200).json({
+            interventions
+        })
+    }catch(error){
+        next(error)
+    }
+}
