@@ -3,8 +3,8 @@ import mongoose from "mongoose";
 const geopointSchema = new mongoose.Schema({
     type : {
         type : String,
-        enum : ["point"],
-        default : "point",
+        enum : ["Point"],
+        default : "Point",
         required : true
     },
     coordinates : {
@@ -13,10 +13,13 @@ const geopointSchema = new mongoose.Schema({
         validate : {
             validator : function(coordinates){
                 return(
-                    coordinates.length == 2 && coordinates[0] >= -180 && coordinates[0] <= 180
+                    Array.isArray(coordinates) && coordinates.length === 2
+                    && coordinates.every(Number.isFinite)
+                    && coordinates[0] >= -180 && coordinates[0] <= 180
                     && coordinates[1] >= -90 && coordinates[1] <= 90
                 )
-            }
+            },
+            message : "Coordonnees invalides : [longitude, latitude]."
         }
     }
 },{_id : false})

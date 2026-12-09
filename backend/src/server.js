@@ -1,12 +1,14 @@
 import 'dotenv/config';
 import app from './app.js';
 import connectDB from './config/db.js';
+import { initModels } from './models/index.js';
 
 const PORT = process.env.PORT || 5001;
 
 async function startServer() {
   try {
     await connectDB();
+    await initModels();
     const server = app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
     });

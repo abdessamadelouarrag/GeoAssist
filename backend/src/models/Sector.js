@@ -4,15 +4,19 @@ const sectorSchema = new mongoose.Schema({
     code : {
         type : String,
         unique : true,
-        required : true
+        required : true,
+        trim : true,
+        uppercase : true
     },
     label : {
         type : String,
-        required : true
+        required : true,
+        trim : true
     },
     isActive : {
         type : Boolean,
-        dafault : true
+        required : true,
+        default : true
     }
 }, {timestamps : true})
 
