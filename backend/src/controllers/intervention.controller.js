@@ -134,6 +134,13 @@ export async function getInterventionById(req, res, next) {
                 message_error: "Acces Interdit"
             })
         }
+        if (req.query.view === "detail") {
+            await findIntervention.populate([
+                { path: "site", select: "name address" },
+                { path: "sector", select: "code label" },
+                { path: "technician history.actor notes.author", select: "name" }
+            ])
+        }
 
         return res.status(200).json({
             intervention : findIntervention
