@@ -11,15 +11,6 @@ export function Dashboard() {
 
     return (
         <div className="min-h-svh">
-            <header className="border-b border-[#dfe5e1] bg-white">
-                <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-5 sm:px-10">
-                    <span className="text-[23px] font-bold text-primary">
-                        Geo<span className="font-normal">Assist</span>
-                    </span>
-                    <span className="text-sm text-muted">Tableau de bord</span>
-                </div>
-            </header>
-
             <main className="mx-auto max-w-5xl px-5 py-10 sm:px-10 sm:py-16">
                 <h1 className="mb-7 text-3xl font-semibold tracking-tight wrap-anywhere sm:text-4xl">
                     Bonjour, <span className="text-primary">{user.name_user}</span>

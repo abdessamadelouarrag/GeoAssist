@@ -3,7 +3,7 @@ import api from "../services/api.js"
 import { AuthContext } from "../contexts/AuthContext";
 import { Card } from "../components/Card.jsx"
 import { SiteForm } from "../components/SiteForm.jsx"
-import { Link, Navigate } from "react-router-dom"
+import { Navigate } from "react-router-dom"
 
 export function Sites() {
     const [sites, setSites] = useState([])
@@ -47,15 +47,6 @@ export function Sites() {
     }
     return (
         <div className="min-h-svh">
-            <header className="border-b border-[#dfe5e1] bg-white">
-                <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-5 sm:px-10">
-                    <span className="text-[23px] font-bold text-primary">Geo<span className="font-normal">Assist</span></span>
-                    <Link to="/dashboard" className="rounded-sm text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
-                        <span aria-hidden="true">← </span>Tableau de bord
-                    </Link>
-                </div>
-            </header>
-
             <main className="mx-auto max-w-5xl px-5 py-10 sm:px-10 sm:py-16">
                 <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
                     <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Mes sites</h1>

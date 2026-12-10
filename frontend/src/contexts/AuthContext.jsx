@@ -16,6 +16,30 @@ export function AuthProvider({children}){
     });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null)
+    const token = user?.token
+
+    useEffect(() => {
+        if (!token) return
+        function expire() {
+            setUser(current => current?.token === token ? null : current)
+        }
+        let timeout
+        try {
+            const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")
+            const expiresAt = JSON.parse(atob(payload)).exp * 1000
+            timeout = setTimeout(expire, Math.max(0, expiresAt - Date.now()))
+        } catch {
+            expire()
+        }
+        const interceptor = api.interceptors.response.use(undefined, err => {
+            if (err.response?.status === 401 && err.config?.headers?.Authorization === `Bearer ${token}`) expire()
+            return Promise.reject(err)
+        })
+        return () => {
+            clearTimeout(timeout)
+            api.interceptors.response.eject(interceptor)
+        }
+    }, [token])
 
     useEffect(() => {
         try {
@@ -45,8 +69,13 @@ export function AuthProvider({children}){
         }
     }
 
+    async function logout() {
+        await api.post("/logout", {}, { headers: { Authorization: `Bearer ${token}` } })
+        setUser(null)
+    }
+
     return(
-        <AuthContext.Provider value={{user, login, error, loading}}>
+        <AuthContext.Provider value={{user, login, logout, error, loading}}>
             {children}
         </AuthContext.Provider>
     )
