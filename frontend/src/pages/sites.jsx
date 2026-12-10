@@ -10,6 +10,7 @@ export function Sites() {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
     const [showForm, setShowForm] = useState(false)
+    const [createdSite, setCreatedSite] = useState(null)
 
     const { user } = useContext(AuthContext);
 
@@ -34,7 +35,12 @@ export function Sites() {
         }
         if (user?.token) showSites()
         return () => controller.abort()
-    }, [user?.token])
+    }, [user?.token, createdSite])
+
+    function handleCreated(site) {
+        setCreatedSite(site)
+        setShowForm(false)
+    }
 
     if (!user?.token) {
         return <Navigate to="/login" state={{ from: "/sites" }} replace />
@@ -62,7 +68,8 @@ export function Sites() {
                         Ajouter un site
                     </button>}
                 </div>
-                {showForm && <SiteForm onCancel={() => setShowForm(false)} />}
+                {showForm && <SiteForm onCancel={() => setShowForm(false)} onCreated={handleCreated} />}
+                {createdSite && !showForm && <p role="status" className="mb-4 text-sm text-primary">Site ajouté : {createdSite.name}.</p>}
                 {loading && <p role="status" className="text-sm text-muted">Chargement des sites…</p>}
                 {error && <p role="alert" className="rounded-lg border border-[#e4cac0] bg-white p-5 text-sm text-[#963e25]">Impossible de charger vos sites. {error}</p>}
                 {!loading && !error && (sites.length > 0 ? (
