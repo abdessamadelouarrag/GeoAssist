@@ -32,6 +32,7 @@ export function Dashboard() {
                 </Link>
                 <div className="mt-5 grid gap-5 sm:grid-cols-2">
                     <Link className="client-panel font-semibold text-primary hover:border-primary" to="/signalements">Mes signalements →</Link>
+                    <Link className="client-panel font-semibold text-primary hover:border-primary" to="/statistiques">Statistiques par secteur →</Link>
                 </div>
             </main>
         </div>
