@@ -52,7 +52,10 @@ export async function createSite(req, res, next) {
 
 export async function getMySites(req, res, next) {
     try {
-        const mySites = await Site.find({ client: req.user._id }).populate("sector", "code label isActive")
+        const sites = await Site.find({ client: req.user._id }).populate("sector", "code label isActive").lean()
+        const reported = await Intervention.distinct("site", { site: { $in: sites.map(site => site._id) } })
+        const reportedIds = new Set(reported.map(id => id.toString()))
+        const mySites = sites.map(site => ({ ...site, hasIntervention: reportedIds.has(site._id.toString()) }))
         return res.status(200).json({ mySites })
     } catch (error) {
         next(error)
