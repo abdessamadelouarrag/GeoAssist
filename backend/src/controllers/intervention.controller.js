@@ -149,3 +149,27 @@ export async function getInterventionById(req, res, next) {
         next(error)
     }
 }
+
+export async function addNote(req, res, next) {
+    try {
+        const { id } = req.params
+        if (!mongoose.isObjectIdOrHexString(id)) return res.status(400).json({ message_error: "Identifiant invalide." })
+        const text = typeof req.body?.text === "string" ? req.body.text.trim() : ""
+        if (!text || text.length > 1000) return res.status(400).json({ message_error: "La note doit contenir entre 1 et 1 000 caractères." })
+
+        const participant = req.user.role === "client" ? "client" : "technician"
+        const result = await Intervention.updateOne(
+            { _id: id, [participant]: req.user._id, status: { $ne: "terminee" } },
+            { $push: { notes: { text, author: req.user._id, at: new Date() } } },
+            { runValidators: true }
+        )
+        if (result.modifiedCount) return res.status(201).json({ message: "Note ajoutée." })
+
+        const item = await Intervention.findById(id).select(participant)
+        if (!item) return res.status(404).json({ message_error: "Signalement introuvable." })
+        if (!item[participant]?.equals(req.user._id)) return res.status(403).json({ message_error: "Accès interdit." })
+        return res.status(409).json({ message_error: "Cette intervention est terminée." })
+    } catch (error) {
+        next(error)
+    }
+}
