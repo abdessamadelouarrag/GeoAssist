@@ -3,6 +3,8 @@ import { Login } from './pages/login.jsx';
 import { Dashboard } from './pages/dashboard.jsx';
 import { Sites } from "./pages/sites.jsx"
 import { ClientLayout } from "./components/ClientLayout.jsx"
+import { Reports } from "./pages/reports.jsx"
+import { ReportDetail } from "./pages/reportDetail.jsx"
 
 function App() {
   return (
@@ -13,6 +15,8 @@ function App() {
         <Route element={<ClientLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/sites" element={<Sites />} />
+          <Route path="/signalements" element={<Reports />} />
+          <Route path="/signalements/:id" element={<ReportDetail />} />
         </Route>
       </Routes>
     </BrowserRouter>

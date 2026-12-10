@@ -30,6 +30,9 @@ export function Dashboard() {
                         <span aria-hidden="true" className="text-2xl text-primary motion-safe:transition-transform motion-safe:group-hover:translate-x-1">→</span>
                     </div>
                 </Link>
+                <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                    <Link className="client-panel font-semibold text-primary hover:border-primary" to="/signalements">Mes signalements →</Link>
+                </div>
             </main>
         </div>
     )

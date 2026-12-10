@@ -22,7 +22,7 @@ export function ClientLayout() {
     }
 
     const client = profile.data?.user.role === "client"
-    const links = [["/dashboard", "Accueil"], ["/sites", "Mes sites"]]
+    const links = [["/dashboard", "Accueil"], ["/sites", "Mes sites"], ["/signalements", "Mes signalements"]]
     return <div className="min-h-svh">
         <header className="border-b border-[#dfe5e1] bg-white">
             <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-10">
