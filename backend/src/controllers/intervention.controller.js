@@ -1,5 +1,6 @@
 import Intervention from "../models/Intervention.js";
 import Site from "../models/Site.js"
+import Sector from "../models/Sector.js";
 import mongoose from "mongoose";
 
 export async function createIntervention(req, res, next) {
@@ -40,11 +41,11 @@ export async function createIntervention(req, res, next) {
         const newIntervention = await Intervention.create({
             title,
             description,
-            site : findSite._id,
-            client : req.user._id,
-            sector : findSite.sector._id,
-            location : findSite.location.toObject()
-        }) 
+            site: findSite._id,
+            client: req.user._id,
+            sector: findSite.sector._id,
+            location: findSite.location.toObject()
+        })
 
         return res.status(201).json({
             newIntervention
@@ -61,66 +62,66 @@ export async function createIntervention(req, res, next) {
     }
 }
 
-export async function getIntervention(req, res, next){
-    try{
-        const {status, sector} = req.query
+export async function getIntervention(req, res, next) {
+    try {
+        const { status, sector } = req.query
         const filter = {}
 
-        if(req.user.role === "client"){
+        if (req.user.role === "client") {
             filter.client = req.user._id
-        }else if(req.user.role === "technicien"){
+        } else if (req.user.role === "technicien") {
             filter.technician = req.user._id
-        }else{
+        } else {
             return res.status(403).json({
-                message_error : "Acces Interdit !"
+                message_error: "Acces Interdit !"
             })
         }
 
         const allowedStatuses = ["a_prendre_en_charge", "affectee", "en_cours", "terminee"]
 
-        if(status !== undefined){
-            if(!allowedStatuses.includes(status)){
+        if (status !== undefined) {
+            if (!allowedStatuses.includes(status)) {
                 return res.status(400).json({
-                    message_error : "Statut invalide"
+                    message_error: "Statut invalide"
                 })
             }
             filter.status = status
         }
 
-        if(sector !== undefined){
-            if(!mongoose.isObjectIdOrHexString(sector)){
+        if (sector !== undefined) {
+            if (!mongoose.isObjectIdOrHexString(sector)) {
                 return res.status(400).json({
-                    message_error : "ID secteur invalide"
+                    message_error: "ID secteur invalide"
                 })
             }
             filter.sector = sector
         }
 
-        const interventions = await Intervention.find(filter).populate("site", "name address").populate("sector", "code label isActive").sort({createdAt: -1})
+        const interventions = await Intervention.find(filter).populate("site", "name address").populate("sector", "code label isActive").sort({ createdAt: -1 })
 
         return res.status(200).json({
             interventions
         })
-    }catch(error){
+    } catch (error) {
         next(error)
     }
 }
 
 export async function getInterventionById(req, res, next) {
-    try{
-        const {id} = req.params
-        
-        if(!mongoose.isObjectIdOrHexString(id)){
+    try {
+        const { id } = req.params
+
+        if (!mongoose.isObjectIdOrHexString(id)) {
             return res.status(400).json({
-                message_error : "Invalide Form ID !"
+                message_error: "Invalide Form ID !"
             })
         }
 
         const findIntervention = await Intervention.findById(id)
 
-        if(!findIntervention){
+        if (!findIntervention) {
             return res.status(404).json({
-                message_error : "Aucune Intervention !"
+                message_error: "Aucune Intervention !"
             })
         }
 
@@ -129,7 +130,7 @@ export async function getInterventionById(req, res, next) {
         const isOwner = req.user.role === "client" && findIntervention.client?.toString() === userId
         const isAssign = req.user.role === "technicien" && findIntervention.technician?.toString() === userId
 
-        if(!isOwner && !isAssign){
+        if (!isOwner && !isAssign) {
             return res.status(403).json({
                 message_error: "Acces Interdit"
             })
@@ -143,9 +144,9 @@ export async function getInterventionById(req, res, next) {
         }
 
         return res.status(200).json({
-            intervention : findIntervention
+            intervention: findIntervention
         })
-    }catch(error){
+    } catch (error) {
         next(error)
     }
 }
@@ -169,6 +170,71 @@ export async function addNote(req, res, next) {
         if (!item) return res.status(404).json({ message_error: "Signalement introuvable." })
         if (!item[participant]?.equals(req.user._id)) return res.status(403).json({ message_error: "Accès interdit." })
         return res.status(409).json({ message_error: "Cette intervention est terminée." })
+    } catch (error) {
+        next(error)
+    }
+}
+
+async function checkSearchConditions(user, radiusKm) {
+    if (!Number.isFinite(radiusKm) || radiusKm < 0.1 || radiusKm > 50) {
+        return { status: 400, message: "Le rayon doit être compris entre 0.1 et 50 km." }
+    }
+    if (!user.isAvailable) return { status: 409, message: "Activez votre disponibilité." }
+    if (!user.location) return { status: 409, message: "Choisissez votre position." }
+
+    const active = await Intervention.exists({
+        technician: user._id,
+        status: { $in: ["affectee", "en_cours"] }
+    })
+    if (active) return { status: 409, message: "Vous avez déjà une intervention active." }
+}
+
+export async function getNearbyInterventions(req, res, next) {
+    try {
+        const radiusKm = Number(req.query.radiusKm)
+        const problem = await checkSearchConditions(req.user, radiusKm)
+        if (problem) return res.status(problem.status).json({ message_error: problem.message })
+        const interventions = await Intervention.aggregate([
+            {
+                $geoNear: {
+                    near: req.user.location,
+                    key: "location",
+                    spherical: true,
+                    maxDistance: radiusKm * 1000,
+                    distanceField: "distanceKm",
+                    distanceMultiplier: 0.001,
+                    query: {
+                        status: "a_prendre_en_charge",
+                        technician: null
+                    }
+                }
+            },
+            { $limit: 5 },{
+                $lookup:{
+                    from: Site.collection.name,
+                    localField: "site",
+                    foreignField: "_id",
+                    as: "siteInfo"
+                }
+            },{
+                $lookup:{
+                    from: Sector.collection.name,
+                    localField: "sector",
+                    foreignField: "_id",
+                    as: "sectorInfo"
+                }
+            },{
+                $project:{
+                    _id:1,
+                    title:1,
+                    distanceKm:1,
+                    siteName: {$arrayElemAt: ["$siteInfo.name", 0]},
+                    sectorLabel: {$arrayElemAt: ["$sectorInfo.label",0]}
+                }
+            }
+        ])
+
+        return res.status(200).json({ interventions })
     } catch (error) {
         next(error)
     }
