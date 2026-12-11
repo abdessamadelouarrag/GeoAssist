@@ -2,6 +2,15 @@
 
 Application React / Express avec MongoDB.
 
+## Parcours de démonstration
+
+1. Le client ouvre **Mes sites**, choisit un site et signale une panne.
+2. Le technicien enregistre sa position sur la carte et active sa disponibilité. Avec un compte libre, il cherche dans un rayon de 0,1 à 50 km et prend une intervention.
+3. Dans **Mes missions**, il ouvre le détail, démarre la mission, ajoute une note et la termine. Le journal conserve les acteurs et les dates après fermeture ou rechargement de la page.
+4. Le client retrouve le statut et le journal dans **Mes signalements**, puis consulte les statistiques de son secteur.
+
+Les [diagrammes UML](docs/uml.md) décrivent les relations et les parcours. La [maquette modifiable](docs/geoassist-maquette.svg) regroupe les six vues principales. Pour la modifier dans Figma Design, glisser le SVG sur le canevas.
+
 ## Lancer avec Docker
 
 Docker Desktop doit etre lance avec les conteneurs Linux.

@@ -45,13 +45,38 @@ Une position de technicien enregistree par `save` met a jour son horodatage.
 Un client ne peut pas declarer de disponibilite ou de position de technicien.
 Le mot de passe reste accessible pour bcrypt mais est exclu de `toJSON()`.
 
-Le controleur de creation devra copier la position du site dans l'intervention.
-Les controles de role, d'appartenance, de transition de statut et le gel de la
-position du site apres signalement seront geres dans les endpoints correspondants.
-Les mises a jour par requete doivent egalement controler ces regles : les hooks
-de validation des documents ne sont pas executes par `updateOne` ou
-`findOneAndUpdate`. Statut, dates et entree d'historique doivent etre mis a jour
-ensemble dans ces endpoints.
+La création copie la position du site dans l'intervention au format GeoJSON
+`{ "type": "Point", "coordinates": [longitude, latitude] }`. Après un premier
+signalement, le site conserve son secteur et sa position.
+
+## Recherche et traitement
+
+Toutes les routes ci-dessous utilisent le préfixe `/api` et un Bearer token.
+
+| Méthode et route | Fonction |
+| --- | --- |
+| GET `/interventions/nearby?radiusKm=25` | Cinq interventions libres au plus, de la plus proche à la plus éloignée. |
+| PATCH `/interventions/:id/prendre-en-charge?radiusKm=25` | Affecter la mission au technicien connecté dans le rayon choisi. |
+| GET `/interventions` | Missions affectées au technicien ou signalements du client connecté. |
+| GET `/interventions/:id?view=detail` | Site, secteur, participants, journal et notes. |
+| PATCH `/interventions/:id/statut` | Envoyer `{"status":"en_cours"}` pour démarrer ou `{"status":"terminee"}` pour clôturer. |
+| POST `/interventions/:id/notes` | Ajouter `{"text":"Intervention sur place"}` avant clôture. |
+
+`$geoNear` utilise l’index `2dsphere` et la position du technicien pour filtrer les
+missions libres dans le rayon demandé. Le rayon est converti en mètres et la
+distance renvoyée en kilomètres. Après la limite de cinq, deux jointures
+ajoutent le site et le secteur. Le résultat contient les points à afficher.
+
+Chaque transition filtre par technicien et statut attendu. MongoDB écrit le
+statut, sa date et l’événement du journal dans la même opération. Une répétition
+ou une clôture prématurée renvoie 409. Une fois clôturée, la mission sort de
+l’index des missions actives. Le technicien conserve son choix de disponibilité.
+
+Pour les statistiques, `GET /statistiques/secteurs?from=2026-01-01&to=2026-12-31`
+filtre le client et la période de création (jours UTC inclus). Le regroupement
+par secteur compte les interventions et les clôtures et calcule le délai moyen
+entre création et clôture en minutes sur les seules missions terminées. La
+moyenne vaut `null` pour un secteur sans clôture.
 
 ## Deconnexion
 
