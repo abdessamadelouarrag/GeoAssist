@@ -2,7 +2,7 @@ import { useCallback, useState } from "react"
 import api from "../services/api.js"
 import { PositionMap } from "./PositionMap.jsx"
 
-export function TechnicianPosition({ token, coordinates }) {
+export function TechnicianPosition({ token, coordinates, onSaved }) {
     const [point, setPoint] = useState(null)
     const [saving, setSaving] = useState(false)
     const [message, setMessage] = useState("")
@@ -22,6 +22,7 @@ export function TechnicianPosition({ token, coordinates }) {
                 { headers: { Authorization: `Bearer ${token}` } }
             )
             setMessage("Position enregistrée.")
+            onSaved()
         } catch {
             setMessage("Impossible d’enregistrer la position. Réessayez.")
         } finally {

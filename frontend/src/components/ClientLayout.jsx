@@ -3,6 +3,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom"
 import { AuthContext } from "../contexts/AuthContext.jsx"
 import { useApiGet } from "../services/useApiGet.js"
 import { TechnicianPosition } from "./TechnicianPosition.jsx"
+import { NearbyInterventions } from "./NearbyInterventions.jsx"
 import api from "../services/api.js"
 
 export function ClientLayout() {
@@ -13,6 +14,7 @@ export function ClientLayout() {
     const [error, setError] = useState("")
 
     const [savingAvailability, setSavingAvailability] = useState(false)
+    const [positionVersion, setPositionVersion] = useState(0)
 
     if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
 
@@ -84,7 +86,8 @@ export function ClientLayout() {
                                     : "Me rendre disponible"}
                         </button>
                         </div>
-                        <TechnicianPosition token={user.token} coordinates={profile.data.user.location?.coordinates} />
+                        <TechnicianPosition token={user.token} coordinates={profile.data.user.location?.coordinates} onSaved={() => setPositionVersion(v => v + 1)} />
+                        <NearbyInterventions key={positionVersion} token={user.token} />
                     </main>}
     </div>
 }
