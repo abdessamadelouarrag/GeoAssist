@@ -2,6 +2,8 @@ import { useContext, useState } from "react"
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom"
 import { AuthContext } from "../contexts/AuthContext.jsx"
 import { useApiGet } from "../services/useApiGet.js"
+import { TechnicianPosition } from "./TechnicianPosition.jsx"
+import api from "../services/api.js"
 
 export function ClientLayout() {
     const { user, logout } = useContext(AuthContext)
@@ -9,6 +11,9 @@ export function ClientLayout() {
     const location = useLocation()
     const [leaving, setLeaving] = useState(false)
     const [error, setError] = useState("")
+
+    const [savingAvailability, setSavingAvailability] = useState(false)
+
     if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
 
     async function disconnect() {
@@ -18,6 +23,24 @@ export function ClientLayout() {
         } catch {
             setError("Déconnexion impossible. Réessayez.")
             setLeaving(false)
+        }
+    }
+
+    async function changeAvailability() {
+        const current = profile.data.user.isAvailable
+        setSavingAvailability(true);
+        setError("")
+
+        try {
+            await api.patch("/techniciens/me/availability",
+                { isAvailable: !current },
+                { headers: { Authorization: `Bearer ${user.token}` } }
+            )
+            profile.reload()
+        } catch (error) {
+            setError(error.response?.data?.message || "Impossible de modifier la dispo")
+        } finally {
+            setSavingAvailability(false)
         }
     }
 
@@ -36,7 +59,32 @@ export function ClientLayout() {
         {error && <p className="client-main" role="alert">{error}</p>}
         {profile.loading ? <p className="client-main" role="status">Chargement du profil…</p>
             : profile.error ? <p className="client-main" role="alert">{profile.error} <button onClick={profile.reload}>Réessayer</button></p>
-            : client ? <Outlet />
-            : <main className="client-main"><h1 className="client-title">Espace technicien</h1><p>Bonjour, {profile.data.user.name}.</p></main>}
+                : client ? <Outlet />
+                    : <main className="client-main">
+                        <h1 className="client-title mb-2">Espace technicien</h1>
+                        <p className="mb-6 text-muted">Bonjour, {profile.data.user.name}.</p>
+                        <div className="client-panel mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <p className="text-sm text-muted">Statut actuel</p>
+                                <p className="mt-1 flex items-center gap-2 font-semibold">
+                                    <span aria-hidden="true" className={profile.data.user.isAvailable ? "size-2 rounded-full bg-primary" : "size-2 rounded-full border border-muted"} />
+                                    {profile.data.user.isAvailable ? "Disponible" : "Indisponible"}
+                                </p>
+                            </div>
+                        <button
+                            type="button"
+                            className="min-h-11 rounded-md border border-primary px-4 text-sm font-semibold text-primary hover:bg-page disabled:opacity-50"
+                            onClick={changeAvailability}
+                            disabled={savingAvailability}
+                        >
+                            {savingAvailability
+                                ? "Enregistrement…"
+                                : profile.data.user.isAvailable
+                                    ? "Me rendre indisponible"
+                                    : "Me rendre disponible"}
+                        </button>
+                        </div>
+                        <TechnicianPosition token={user.token} coordinates={profile.data.user.location?.coordinates} />
+                    </main>}
     </div>
 }

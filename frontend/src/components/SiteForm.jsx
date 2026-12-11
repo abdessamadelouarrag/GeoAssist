@@ -1,15 +1,13 @@
 import { AuthContext } from "../contexts/AuthContext.jsx"
-import { useState, useEffect, useContext, useRef } from "react"
+import { useState, useEffect, useContext } from "react"
 import api from "../services/api.js"
-import L from "leaflet"
-import "leaflet/dist/leaflet.css"
+import { PositionMap } from "./PositionMap.jsx"
 
 const fieldClass = "mt-2 min-h-11 w-full rounded-md border border-[#cfd8d2] bg-white px-3 text-base font-normal text-ink focus:outline-2 focus:outline-primary"
 
 export function SiteForm({ onCancel, onSaved, editingSite }) {
     const { user } = useContext(AuthContext)
     const [sectors, setSectors] = useState([])
-    const mapRef = useRef(null)
     const coordinates = editingSite?.location?.coordinates
     const locked = editingSite?.hasIntervention
     const currentSector = editingSite?.sector
@@ -31,36 +29,6 @@ export function SiteForm({ onCancel, onSaved, editingSite }) {
         if (user?.token) loadSectors()
     }, [user?.token])
 
-    //useEffect form map
-    useEffect(() => {
-        const center = coordinates ? [coordinates[1], coordinates[0]] : [33.5731, -7.5898]
-        const map = L.map(mapRef.current).setView(center, 12)
-        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            maxZoom: 19,
-            attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        }).addTo(map)
-
-        let marker
-        function placeMarker(point) {
-            if (marker) {
-                marker.setLatLng(point)
-            } else {
-                marker = L.circleMarker(point, {
-                    radius: 7,
-                    color: "#31573f",
-                    fillOpacity: 0.8
-                }).addTo(map)
-            }
-        }
-        if (coordinates) placeMarker(center)
-        map.on('click', (event) => {
-            if (locked) return
-            const { lat, lng } = event.latlng.wrap()
-            setPosition({ latitude: lat, longitude: lng })
-            placeMarker([lat, lng])
-        })
-        return () => map.remove()
-    }, [coordinates, locked])
     async function handleSubmit(event) {
         event.preventDefault()
         if (saving) return
@@ -136,7 +104,7 @@ export function SiteForm({ onCancel, onSaved, editingSite }) {
                     <p className="mt-1 text-sm text-muted">
                         {locked ? "Après un signalement, le secteur et la position du site sont verrouillés." : "Cliquez sur la carte pour placer votre site."}
                     </p>
-                    <div ref={mapRef} className="mt-3 h-64 rounded-md border border-gray-300" />
+                    <PositionMap coordinates={coordinates} locked={locked} onSelect={setPosition} />
                     <div className="mt-4 grid gap-4 sm:grid-cols-2">
                         <label className="text-sm font-medium">Latitude
                             <input className={fieldClass} name="latitude" value={position?.latitude ?? ""} readOnly type="number" step="any" />

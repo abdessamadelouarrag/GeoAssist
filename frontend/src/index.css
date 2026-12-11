@@ -15,3 +15,7 @@
     --color-ink: #26332c;
     --color-muted: #68726c;
 }
+
+*{
+    scrollbar-width: none;
+}
