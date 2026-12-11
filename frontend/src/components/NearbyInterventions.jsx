@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { Link } from "react-router-dom"
 import api from "../services/api.js"
 
 export function NearbyInterventions({ token }) {
@@ -60,7 +61,7 @@ export function NearbyInterventions({ token }) {
             </button>
         </form>
         {error && <p className="mt-4 text-sm" role="alert">{error}</p>}
-        {message && <p className="mt-4 text-sm" role="status">{message}</p>}
+        {message && <p className="mt-4 text-sm" role="status">{message} <Link className="text-primary underline" to="/missions">Mes missions</Link></p>}
         {items?.length === 0 && <p className="mt-4 text-sm text-muted" role="status">Aucune intervention dans ce rayon.</p>}
         {items?.length > 0 && <ul className="mt-5 divide-y divide-[#d6dfd8]">
             {items.map(item => <li key={item._id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
