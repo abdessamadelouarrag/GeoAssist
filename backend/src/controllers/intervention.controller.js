@@ -274,3 +274,33 @@ export async function takeIntervention(req, res, next) {
         next(error)
     }
 }
+
+export async function changeStatus(req, res, next) {
+    try {
+        const { id } = req.params
+        if (!mongoose.isObjectIdOrHexString(id)) {
+            return res.status(400).json({ message_error: "Identifiant invalide." })
+        }
+        const status = req.body?.status
+        if (status !== "en_cours" && status !== "terminee") {
+            return res.status(409).json({ message_error: "Transition de statut invalide." })
+        }
+        const starting = status === "en_cours"
+        const at = new Date()
+        const dates = starting ? { startedAt: at } : { completedAt: at }
+        const intervention = await Intervention.findOneAndUpdate({
+            _id: id, technician: req.user._id, status: starting ? "affectee" : "en_cours"
+        }, {
+            $set: { status, ...dates },
+            $push: { history: { status, actor: req.user._id, at } }
+        }, { returnDocument: "after", runValidators: true })
+
+        if (intervention) return res.json({ intervention })
+        const item = await Intervention.findById(id).select("technician")
+        if (!item) return res.status(404).json({ message_error: "Intervention introuvable." })
+        if (!item.technician?.equals(req.user._id)) return res.status(403).json({ message_error: "Mission réservée au technicien affecté." })
+        return res.status(409).json({ message_error: "Le statut actuel ne permet pas cette action." })
+    } catch (error) {
+        next(error)
+    }
+}
