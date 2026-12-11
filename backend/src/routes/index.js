@@ -5,6 +5,7 @@ import { verifyToken } from '../middlewares/validation.middleware.js';
 import sectorRoutes from './sectors.route.js'
 import siteRoutes from './site.route.js'
 import interventionRoutes from './intervention.route.js';
+import technicianRoutes from "./technician.route.js"
 
 const router = express.Router();
 
@@ -25,5 +26,8 @@ router.use(siteRoutes)
 
 //part interventions
 router.use(interventionRoutes)
+
+//part technician
+router.use(technicianRoutes)
 
 export default router;

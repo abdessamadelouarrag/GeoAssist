@@ -1,5 +1,5 @@
-import { verifyToken } from "../middlewares/validation.middleware.js";
 import { createSite, getMySites, updateSite } from "../controllers/site.controller.js";
+import { verifyToken } from "../middlewares/validation.middleware.js";
 import { authorizeRole } from "../middlewares/role.middleware.js";
 
 import express from "express"

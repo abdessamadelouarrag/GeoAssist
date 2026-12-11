@@ -106,7 +106,7 @@ export async function logout(req, res, next) {
 
 export async function me(req, res){
     try{
-        const user = await User.findById(req.user._id).select("name email role")
+        const user = await User.findById(req.user._id).select("name email role isAvailable location")
         if(!user){
             return res.status(404).json({
                 message_error : "Introvale User !"
