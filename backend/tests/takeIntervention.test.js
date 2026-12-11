@@ -33,12 +33,14 @@ test("prise en charge : rayon, disponibilité et demandes simultanées", async t
     const [near, other, far] = await Intervention.create([
         report, { ...report }, { ...report, location: { type: "Point", coordinates: [0, 0] } }
     ])
-    function take(user, intervention) {
+    function request(user, intervention, action, body) {
         const token = jwt.sign({ sub: user.id }, process.env.JWT_TOKEN, { expiresIn: "5m" })
-        return fetch(`http://127.0.0.1:${server.address().port}/api/interventions/${intervention.id}/prendre-en-charge?radiusKm=25`, {
-            method: "PATCH", headers: { Authorization: `Bearer ${token}` }
+        return fetch(`http://127.0.0.1:${server.address().port}/api/interventions/${intervention.id}/${action}`, {
+            method: "PATCH", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+            body: JSON.stringify(body || {})
         })
     }
+    const take = (user, item) => request(user, item, "prendre-en-charge?radiusKm=25")
     assert.equal((await take(first, far)).status, 409)
     await User.updateOne({ _id: first._id }, { isAvailable: false })
     assert.equal((await take(first, near)).status, 409)
@@ -60,4 +62,24 @@ test("prise en charge : rayon, disponibilité et demandes simultanées", async t
     const extra = await Intervention.create(report)
     const doubleClaim = await Promise.all([take(free, other), take(free, extra)])
     assert.deepEqual(doubleClaim.map(r => r.status).sort(), [200, 409])
+
+    await t.test("seul le technicien affecté démarre puis clôture sa mission, une seule fois", async () => {
+        const change = (user, status) => request(user, near, "statut", { status })
+        assert.equal((await change(free, "en_cours")).status, 403)
+        assert.equal((await change(winner, "terminee")).status, 409)
+        await User.updateOne({ _id: winner._id }, { isAvailable: false })
+        for (const status of ["en_cours", "terminee"]) {
+            const changes = await Promise.all([change(winner, status), change(winner, status)])
+            assert.deepEqual(changes.map(res => res.status).sort(), [200, 409])
+        }
+        const closed = await Intervention.findById(near.id)
+        assert.deepEqual(closed.history.map(event => event.status), ["a_prendre_en_charge", "affectee", "en_cours", "terminee"])
+        assert.equal(+closed.startedAt, +closed.history[2].at)
+        assert.equal(+closed.completedAt, +closed.history[3].at)
+        assert.ok(closed.history.slice(1).every(event => event.actor.equals(winner._id)))
+        assert.equal((await change(winner, "en_cours")).status, 409)
+        await User.updateOne({ _id: winner._id }, { isAvailable: true })
+        const remaining = doubleClaim[0].ok ? extra : other
+        assert.equal((await take(winner, remaining)).status, 200)
+    })
 })
