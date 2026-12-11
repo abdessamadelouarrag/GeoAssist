@@ -239,3 +239,38 @@ export async function getNearbyInterventions(req, res, next) {
         next(error)
     }
 }
+
+export async function takeIntervention(req, res, next) {
+    try {
+        const { id } = req.params
+        if (!mongoose.isObjectIdOrHexString(id)) {
+            return res.status(400).json({ message_error: "Identifiant invalide." })
+        }
+        const radiusKm = Number(req.query.radiusKm)
+        const problem = await checkSearchConditions(req.user, radiusKm)
+        if (problem) return res.status(problem.status).json({ message_error: problem.message })
+
+        // MongoDB attend le rayon du cercle en radians.
+        const radiusRadians = radiusKm / 6378.1
+        const intervention = await Intervention.findOneAndUpdate({
+            _id: id,
+            status: "a_prendre_en_charge",
+            technician: null,
+            location: { $geoWithin: { $centerSphere: [req.user.location.coordinates, radiusRadians] } }
+        }, {
+            $set: { status: "affectee", technician: req.user._id },
+            $push: { history: { status: "affectee", actor: req.user._id, at: new Date() } }
+        }, { returnDocument: "after", runValidators: true })
+
+        if (intervention) return res.status(200).json({ intervention })
+        if (!await Intervention.exists({ _id: id })) {
+            return res.status(404).json({ message_error: "Intervention introuvable." })
+        }
+        return res.status(409).json({ message_error: "Intervention indisponible ou hors du rayon choisi." })
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({ message_error: "Vous avez déjà une intervention active." })
+        }
+        next(error)
+    }
+}
