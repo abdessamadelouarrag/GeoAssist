@@ -228,13 +228,14 @@ export async function getNearbyInterventions(req, res, next) {
                     _id:1,
                     title:1,
                     distanceKm:1,
+                    location:1,
                     siteName: {$arrayElemAt: ["$siteInfo.name", 0]},
                     sectorLabel: {$arrayElemAt: ["$sectorInfo.label",0]}
                 }
             }
         ])
 
-        return res.status(200).json({ interventions })
+        return res.status(200).json({ interventions, origin: req.user.location })
     } catch (error) {
         next(error)
     }

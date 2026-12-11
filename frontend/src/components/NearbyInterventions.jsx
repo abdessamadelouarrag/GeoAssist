@@ -1,10 +1,12 @@
 import { useState } from "react"
-import { Link } from "react-router-dom"
 import api from "../services/api.js"
+import { LocationMap } from "./LocationMap.jsx"
+import { Link } from "react-router-dom"
 
 export function NearbyInterventions({ token }) {
     const [radius, setRadius] = useState("25")
     const [items, setItems] = useState(null)
+    const [origin, setOrigin] = useState(null)
     const [pending, setPending] = useState("")
     const [error, setError] = useState("")
     const [message, setMessage] = useState("")
@@ -22,6 +24,7 @@ export function NearbyInterventions({ token }) {
         try {
             const { data } = await api.get("/interventions/nearby", config)
             setItems(data.interventions)
+            setOrigin(data.origin)
         } catch (err) {
             setError(err.response?.data?.message_error || "Recherche impossible. Réessayez.")
         } finally {
@@ -62,6 +65,7 @@ export function NearbyInterventions({ token }) {
         </form>
         {error && <p className="mt-4 text-sm" role="alert">{error}</p>}
         {message && <p className="mt-4 text-sm" role="status">{message} <Link className="text-primary underline" to="/missions">Mes missions</Link></p>}
+        {items && <LocationMap items={items} origin={origin} label="Carte des interventions à proximité" />}
         {items?.length === 0 && <p className="mt-4 text-sm text-muted" role="status">Aucune intervention dans ce rayon.</p>}
         {items?.length > 0 && <ul className="mt-5 divide-y divide-[#d6dfd8]">
             {items.map(item => <li key={item._id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
