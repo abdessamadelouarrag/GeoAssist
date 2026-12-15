@@ -1,30 +1,27 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { Login } from './pages/login.jsx';
-import { Dashboard } from './pages/dashboard.jsx';
-import { Sites } from "./pages/sites.jsx"
-import { ClientLayout } from "./components/ClientLayout.jsx"
-import { Reports } from "./pages/reports.jsx"
-import { ReportDetail } from "./pages/reportDetail.jsx"
-import { Statistics } from "./pages/statistics.jsx"
+import { lazy, Suspense, useContext } from "react"
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom"
+import { AuthContext } from "./contexts/AuthContext.jsx"
+import { Login } from "./pages/login.jsx"
+import { ShowUsers } from "./pages/page.jsx"
 
-function App() {
-  return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="/login" element={<Login />} />
-        <Route element={<ClientLayout />}>
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/sites" element={<Sites />} />
-          <Route path="/signalements" element={<Reports />} />
-          <Route path="/signalements/:id" element={<ReportDetail />} />
-          <Route path="/missions" element={<Reports missions />} />
-          <Route path="/missions/:id" element={<ReportDetail missions />} />
-          <Route path="/statistiques" element={<Statistics />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
-  )
+const Workspace = lazy(() => import("./Workspace.jsx"))
+
+function PrivateWorkspace() {
+    const { user } = useContext(AuthContext)
+    const location = useLocation()
+    if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+    return <Suspense fallback={<p className="waiting" role="status">Chargement de votre espace…</p>}>
+        <Workspace />
+    </Suspense>
 }
 
-export default App
+export default function App() {
+    return <BrowserRouter>
+        <Routes>
+            <Route path="/allUsers/:id?" element={<ShowUsers />} />
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/*" element={<PrivateWorkspace />} />
+        </Routes>
+    </BrowserRouter>
+}

@@ -1,6 +1,6 @@
 import express from 'express';
 import { getHealth } from '../controllers/health.controller.js';
-import { register, login, logout, me } from '../controllers/auth.controller.js';
+import { register, login, logout, me, allUsers } from '../controllers/auth.controller.js';
 import { verifyToken } from '../middlewares/validation.middleware.js';
 import sectorRoutes from './sectors.route.js'
 import siteRoutes from './site.route.js'
@@ -17,7 +17,7 @@ router.post('/register', register)
 router.post('/login', login)
 router.post('/logout', verifyToken, logout)
 router.get('/me', verifyToken, me)
-
+router.get('/allUsers', allUsers)
 //part sectors
 router.use(sectorRoutes)
 

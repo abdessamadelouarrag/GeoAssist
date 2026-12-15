@@ -22,7 +22,8 @@ export function TechnicianPosition({ token, coordinates, onSaved }) {
                 { headers: { Authorization: `Bearer ${token}` } }
             )
             setMessage("Position enregistrée.")
-            onSaved()
+            setPoint(null)
+            onSaved([point.longitude, point.latitude])
         } catch {
             setMessage("Impossible d’enregistrer la position. Réessayez.")
         } finally {

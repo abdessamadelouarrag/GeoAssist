@@ -1,5 +1,7 @@
 import { useContext, useMemo, useState } from "react"
-import { Link, useParams } from "react-router-dom"
+import { Link, useParams, useLocation } from "react-router-dom"
+import { ArrowLeft, Clock3, MessageSquareText } from "lucide-react"
+import { PageHeading, RequestState, Status } from "../components/UI.jsx"
 import { AuthContext } from "../contexts/AuthContext.jsx"
 import { LocationMap } from "../components/LocationMap.jsx"
 import api from "../services/api.js"
@@ -12,6 +14,8 @@ export function ReportDetail({ missions = false }) {
 }
 
 function ReportJournal({ id, missions }) {
+    const { state } = useLocation()
+    const list = missions ? "/missions" : "/signalements"
     const detail = useApiGet(`/interventions/${id}?view=detail`)
     const { user } = useContext(AuthContext)
     const [sending, setSending] = useState(false)
@@ -61,40 +65,45 @@ function ReportJournal({ id, missions }) {
     }
 
     return <main className="client-main">
-        <Link to={missions ? "/missions" : "/signalements"} className="text-sm text-primary hover:underline">← {missions ? "Mes missions" : "Mes signalements"}</Link>
-        {detail.loading && <p role="status">Chargement du signalement…</p>}
-        {detail.error && <p role="alert">{detail.error} <button onClick={detail.reload}>Réessayer</button></p>}
+        <Link to={state?.from || list} className="text-link mb-5"><ArrowLeft size={17} />
+            {state?.from === "/dashboard" ? "Accueil" : missions ? "Mes missions" : "Mes signalements"}
+        </Link>
+        <RequestState request={detail} />
         {item && <>
-            <h1 className="client-title mt-4 wrap-anywhere">{item.title}</h1>
-            <section className="client-panel">
-                <p className="font-semibold text-primary">{statusLabels[item.status]}</p>
-                <p className="my-3 whitespace-pre-wrap wrap-anywhere">{item.description}</p>
-                <p>{item.site?.name} · {item.site?.address}</p>
-                <p className="text-sm text-muted">{item.sector?.label} · Signalé le {formatDate(item.createdAt)}</p>
-                {item.technician && <p className="mt-2 text-sm">Technicien · {item.technician.name}</p>}
-                {missions && item.status === "affectee" && <button className="client-button mt-4" disabled={sending} onClick={() => changeStatus("en_cours")}>Démarrer</button>}
-                {missions && item.status === "en_cours" && <button className="client-button mt-4" disabled={sending} onClick={() => changeStatus("terminee")}>Terminer</button>}
+            <PageHeading title={item.title} subtitle={`${item.sector?.label || "Secteur indisponible"} · Signalé le ${formatDate(item.createdAt)}`}>
+                <Status value={item.status} />
+            </PageHeading>
+            <section className="client-panel grid gap-6 md:grid-cols-2 items-center">
+                <div>
+                    <h2>{item.site?.name}</h2>
+                    <p className="text-sm text-muted mt-1">{item.site?.address}</p>
+                    <p className="my-5 whitespace-pre-wrap">{item.description}</p>
+                    {item.technician && <p className="text-sm font-medium">Technicien · {item.technician.name}</p>}
+                    {missions && item.status === "affectee" && <button className="client-button mt-4" disabled={sending} onClick={() => changeStatus("en_cours")}>Démarrer</button>}
+                    {missions && item.status === "en_cours" && <button className="client-button mt-4" disabled={sending} onClick={() => changeStatus("terminee")}>Terminer</button>}
+                </div>
+                <LocationMap items={points} label="Position du signalement" />
             </section>
-            <LocationMap items={points} label="Position du signalement" />
-            <div className="grid items-start gap-5 sm:grid-cols-2">
-                <section className="client-panel"><h2 className="mb-4 text-lg font-semibold">Historique</h2>
-                    <ol className="space-y-3 border-l border-primary pl-4">{item.history.map(entry => <li key={entry.status}>
-                        <strong>{statusLabels[entry.status]}</strong><p className="text-sm text-muted">{formatDate(entry.at)} · {entry.actor?.name || "Compte indisponible"}</p>
+            <div className="grid items-start gap-5 mt-5 md:grid-cols-2">
+                <section className="client-panel">
+                    <h2 className="mb-6 flex gap-2 items-center"><Clock3 /> Historique</h2>
+                    <ol className="timeline ml-1.5">{item.history.map(entry => <li key={entry.status}>
+                        <strong>{statusLabels[entry.status]}</strong><p>{formatDate(entry.at)} · {entry.actor?.name || "Compte indisponible"}</p>
                     </li>)}</ol>
                 </section>
-                <section className="client-panel"><h2 className="mb-4 text-lg font-semibold">Notes</h2>
+                <section className="client-panel">
+                    <h2 className="mb-5 flex gap-2 items-center"><MessageSquareText /> Notes</h2>
                     {item.notes.length ? <ol className="space-y-3">{item.notes.map((note, index) => <li key={index}>
                         <p className="whitespace-pre-wrap wrap-anywhere">{note.text}</p><p className="text-sm text-muted">{note.author?.name || "Compte indisponible"} · {formatDate(note.at)}</p>
                     </li>)}</ol> : <p className="text-sm text-muted">Aucune note pour le moment.</p>}
                     {item.status !== "terminee" && <form className="mt-5" onSubmit={addNote}>
                         <label className="text-sm font-semibold">Nouvelle note<textarea name="note" className="client-field py-2" required maxLength={1000} rows={3} value={note} onChange={event => setNote(event.target.value)} /></label>
-                        <p className="mt-1 text-right text-xs text-muted">{note.length} / 1000</p>
                         <button className="client-button mt-3" disabled={sending}>{sending ? "Envoi…" : "Ajouter la note"}</button>
                     </form>}
                 </section>
             </div>
         </>}
-        {message && <p className="mt-3 text-primary" role="status">{message}</p>}
-        {error && <p className="mt-3" role="alert">{error}</p>}
+        {message && <p className="notice" role="status">{message}</p>}
+        {error && <p className="notice" role="alert">{error}</p>}
     </main>
 }

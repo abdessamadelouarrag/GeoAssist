@@ -38,7 +38,7 @@ export function NearbyInterventions({ token }) {
         try {
             await api.patch(`/interventions/${item._id}/prendre-en-charge`, {}, config)
             setItems(null)
-            setMessage(`Intervention prise en charge : ${item.title}.`)
+            setMessage(`Intervention prise en charge · ${item.title}.`)
         } catch (err) {
             setError(err.response?.data?.message_error || "Prise en charge impossible. Réessayez.")
             if ([404, 409].includes(err.response?.status)) setItems(null)
@@ -63,11 +63,11 @@ export function NearbyInterventions({ token }) {
                 {pending === "search" ? "Recherche…" : "Rechercher"}
             </button>
         </form>
-        {error && <p className="mt-4 text-sm" role="alert">{error}</p>}
-        {message && <p className="mt-4 text-sm" role="status">{message} <Link className="text-primary underline" to="/missions">Mes missions</Link></p>}
+        {error && <p className="notice" role="alert">{error}</p>}
+        {message && <p className="notice" role="status">{message} <Link className="text-primary underline" to="/missions">Mes missions</Link></p>}
         {items && <LocationMap items={items} origin={origin} label="Carte des interventions à proximité" />}
         {items?.length === 0 && <p className="mt-4 text-sm text-muted" role="status">Aucune intervention dans ce rayon.</p>}
-        {items?.length > 0 && <ul className="mt-5 divide-y divide-[#d6dfd8]">
+        {items?.length > 0 && <ul className="mt-5 divide-y divide-line">
             {items.map(item => <li key={item._id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h3 className="font-semibold">{item.title}</h3>

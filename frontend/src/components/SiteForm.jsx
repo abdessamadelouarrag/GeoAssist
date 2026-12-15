@@ -2,8 +2,7 @@ import { AuthContext } from "../contexts/AuthContext.jsx"
 import { useState, useEffect, useContext } from "react"
 import api from "../services/api.js"
 import { PositionMap } from "./PositionMap.jsx"
-
-const fieldClass = "mt-2 min-h-11 w-full rounded-md border border-[#cfd8d2] bg-white px-3 text-base font-normal text-ink focus:outline-2 focus:outline-primary"
+import { Modal } from "./UI.jsx"
 
 export function SiteForm({ onCancel, onSaved, editingSite }) {
     const { user } = useContext(AuthContext)
@@ -72,56 +71,52 @@ export function SiteForm({ onCancel, onSaved, editingSite }) {
     }
 
     return (
-        <form onSubmit={handleSubmit} aria-labelledby="site-form-title" className="mb-7 rounded-lg border border-[#d6dfd8] bg-white">
-            <div className="flex items-center gap-3 border-b border-[#dfe5e1] px-5 py-4 sm:px-7">
-                <img src="/geoassist.svg" alt="" width="32" height="32" />
-                <h2 id="site-form-title" className="text-xl font-semibold">
-                    {editingSite ? `Modifier le site · ${editingSite.name}` : "Nouveau site"}
-                </h2>
-            </div>
-            <fieldset disabled={saving} className="min-w-0 space-y-5 p-5 sm:p-7">
-                <div className="grid gap-5 sm:grid-cols-2">
-                    <label className="text-sm font-semibold">Nom du site
-                        <input className={fieldClass} name="name" defaultValue={editingSite?.name} required placeholder="Ex. Atelier central" />
-                    </label>
-                    <label className="text-sm font-semibold">Secteur
-                        <select className={fieldClass} name="sector" value={sectorId} onChange={event => setSectorId(event.target.value)} disabled={locked} required>
-                            <option value="">Choisir un secteur</option>
-                            {currentSector && !sectors.some(sector => sector._id === currentSector._id) && (
-                                <option value={currentSector._id}>{currentSector.label}</option>
-                            )}
-                            {sectors.map(sector => (
-                                <option key={sector._id} value={sector._id}>{sector.label}</option>
-                            ))}
-                        </select>
-                    </label>
-                </div>
-                <label className="block text-sm font-semibold">Adresse
-                    <input className={fieldClass} name="address" defaultValue={editingSite?.address} required placeholder="Rue, quartier, ville" />
-                </label>
-                <fieldset className="min-w-0">
-                    <legend className="text-sm font-semibold">Position du site</legend>
-                    <p className="mt-1 text-sm text-muted">
-                        {locked ? "Après un signalement, le secteur et la position du site sont verrouillés." : "Cliquez sur la carte pour placer votre site."}
-                    </p>
-                    <PositionMap coordinates={coordinates} locked={locked} onSelect={setPosition} />
-                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                        <label className="text-sm font-medium">Latitude
-                            <input className={fieldClass} name="latitude" value={position?.latitude ?? ""} readOnly type="number" step="any" />
+        <Modal wide title={editingSite ? "Modifier le site" : "Ajouter un site"} onClose={() => !saving && onCancel()}>
+            <form onSubmit={handleSubmit}>
+                <fieldset disabled={saving} className="min-w-0 space-y-5 p-5 sm:p-7">
+                    <div className="grid gap-5 sm:grid-cols-2">
+                        <label className="text-sm font-semibold">Nom du site
+                            <input className="client-field" name="name" defaultValue={editingSite?.name} required placeholder="Ex. Atelier central" />
                         </label>
-                        <label className="text-sm font-medium">Longitude
-                            <input className={fieldClass} name="longitude" type="number" value={position?.longitude ?? ""} readOnly step="any" />
+                        <label className="text-sm font-semibold">Secteur
+                            <select className="client-field" name="sector" value={sectorId} onChange={event => setSectorId(event.target.value)} disabled={locked} required>
+                                <option value="">Choisir un secteur</option>
+                                {currentSector && !sectors.some(sector => sector._id === currentSector._id) && (
+                                    <option value={currentSector._id}>{currentSector.label}</option>
+                                )}
+                                {sectors.map(sector => (
+                                    <option key={sector._id} value={sector._id}>{sector.label}</option>
+                                ))}
+                            </select>
                         </label>
                     </div>
+                    <label className="block text-sm font-semibold">Adresse
+                        <input className="client-field" name="address" defaultValue={editingSite?.address} required placeholder="Rue, quartier, ville" />
+                    </label>
+                    <fieldset className="min-w-0">
+                        <legend className="text-sm font-semibold">Position du site</legend>
+                        <p className="mt-1 text-sm text-muted">
+                            {locked ? "Après un signalement, le secteur et la position du site sont verrouillés." : "Cliquez sur la carte pour placer votre site."}
+                        </p>
+                        <PositionMap coordinates={coordinates} locked={locked} onSelect={setPosition} />
+                        <div className="mt-4 grid gap-4 grid-cols-2">
+                            <label className="text-sm font-medium">Latitude
+                                <input className="client-field" name="latitude" value={position?.latitude.toFixed(6) ?? ""} readOnly type="number" step="any" />
+                            </label>
+                            <label className="text-sm font-medium">Longitude
+                                <input className="client-field" name="longitude" type="number" value={position?.longitude.toFixed(6) ?? ""} readOnly step="any" />
+                            </label>
+                        </div>
+                    </fieldset>
+                    {error && <p role="alert" className="notice">{error}</p>}
+                    <div className="actions">
+                        <button type="button" onClick={onCancel} className="secondary">Annuler</button>
+                        <button type="submit" disabled={saving || (!editingSite && sectors.length === 0)} className="client-button">
+                            {saving ? "Enregistrement…" : editingSite ? "Enregistrer les modifications" : "Enregistrer le site"}
+                        </button>
+                    </div>
                 </fieldset>
-                {error && <p role="alert" className="text-sm text-[#963e25]">{error}</p>}
-                <div className="flex flex-wrap justify-end gap-3 border-t border-[#dfe5e1] pt-5 text-sm font-semibold">
-                    <button type="button" onClick={onCancel} className="min-h-11 rounded-md px-4 text-primary hover:bg-page">Annuler</button>
-                    <button type="submit" disabled={saving || (!editingSite && sectors.length === 0)} className="min-h-11 rounded-md bg-primary px-5 text-white disabled:opacity-55">
-                        {saving ? "Enregistrement…" : editingSite ? "Enregistrer les modifications" : "Enregistrer le site"}
-                    </button>
-                </div>
-            </fieldset>
-        </form>
+            </form>
+        </Modal>
     )
 }

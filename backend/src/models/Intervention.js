@@ -166,7 +166,7 @@ interventionSchema.index({ client : 1, sector : 1, createdAt : -1 })
 interventionSchema.index({ technician : 1, status : 1 })
 interventionSchema.index({ site : 1 })
 
-// Un technicien ne peut avoir qu'une seule intervention active.
+// Un technicien ne peut avoir qu wa7d intervention active
 interventionSchema.index({ technician : 1 }, {
     unique : true,
     partialFilterExpression : {

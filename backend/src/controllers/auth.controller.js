@@ -121,3 +121,9 @@ export async function me(req, res){
         })
     }
 }
+
+
+export async function allUsers(req, res) {
+    const allUser = await User.find()
+    res.status(200).json(allUser)
+}
