@@ -2,6 +2,7 @@ import { lazy, Suspense, useContext } from "react"
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom"
 import { AuthContext } from "./contexts/AuthContext.jsx"
 import { Login } from "./pages/login.jsx"
+import { Register } from "./pages/register.jsx"
 import { ShowUsers } from "./pages/page.jsx"
 
 const Workspace = lazy(() => import("./Workspace.jsx"))
@@ -21,6 +22,7 @@ export default function App() {
             <Route path="/allUsers/:id?" element={<ShowUsers />} />
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
             <Route path="/*" element={<PrivateWorkspace />} />
         </Routes>
     </BrowserRouter>

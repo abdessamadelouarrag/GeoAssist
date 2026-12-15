@@ -5,42 +5,37 @@ import { randomUUID } from 'node:crypto';
 import RevokedToken from '../models/RevokedToken.js';
 
 export async function register(req, res, next) {
+    const { name, email, password, role } = req.body ?? {}
+    if (typeof name !== "string" || !name.trim() || typeof email !== "string" ||
+        !email.trim() || !["client", "technicien"].includes(role)) {
+        return res.status(400).json({ message_error: "Vérifiez votre nom, votre adresse e-mail et votre profil." })
+    }
+    // Validate the original password before the model receives its hash.
+    if (typeof password !== "string" || password.length < 8) {
+        return res.status(400).json({ message_error: "Le mot de passe doit contenir au moins 8 caractères." })
+    }
+    if (bcrypt.truncates(password)) {
+        return res.status(400).json({ message_error: "Le mot de passe est trop long. Utilisez 72 octets maximum." })
+    }
+
     try {
-        const { name, email, password, role } = req.body;
-
-        if (!name || !email || !password || !role) {
-            return res.status(400).json({
-                message_error: "obligation de tout les champ !"
-            })
-        }
-
-        const convertEmail = email.trim().toLowerCase()
-        const findUser = await User.findOne({ email: convertEmail })
-
-        //find user
-        if (findUser) {
-            return res.status(400).json({
-                message_error: "il y a deja user avec se email!"
-            })
-        }
-
-        const hashPassword = await bcrypt.hash(password, 10);
-
         const newUser = await User.create({
-            name: name,
-            email: email,
-            password: hashPassword,
-            role: role
+            name: name.trim(),
+            email: email.trim().toLowerCase(),
+            password: await bcrypt.hash(password, 10),
+            role
         })
-
         return res.status(201).json({
-            message_create: "vous avez crée un user...",
-            infoUser: {
-                id: newUser._id,
-                name: newUser.name
-            }
+            message_create: "Compte créé.",
+            infoUser: { id: newUser._id, name: newUser.name }
         })
     } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({ message_error: "Un compte existe déjà avec cette adresse e-mail." })
+        }
+        if (error.name === "ValidationError") {
+            return res.status(400).json({ message_error: "Vérifiez votre adresse e-mail." })
+        }
         next(error)
     }
 }
