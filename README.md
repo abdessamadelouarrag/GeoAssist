@@ -11,6 +11,27 @@ Application React / Express avec MongoDB.
 
 Les [diagrammes UML](docs/uml.md) décrivent les relations et les parcours. La [maquette modifiable](docs/geoassist-maquette.svg) regroupe les six vues principales. Pour la modifier dans Figma Design, glisser le SVG sur le canevas.
 
+## Déployer sur DockHosting
+
+Utiliser la racine du dépôt comme dossier de l’application Node.js (Node 24).
+Lier MongoDB pour fournir `MONGODB_URI` et définir un secret `JWT_TOKEN`
+dans les variables du projet. Ne pas enregistrer ces valeurs dans Git.
+
+| Réglage | Valeur |
+| --- | --- |
+| Installation | `npm ci` |
+| Compilation | `npm run build` |
+| Démarrage | `npm start` |
+| Port | Automatique (`PORT`) |
+| Vérification HTTP | `/api/health` |
+
+Express sert le frontend compilé et l’API sur la même adresse. Ouvrir
+`/login` pour se connecter. Laisser `VITE_API` vide pour utiliser `/api`.
+Après la compilation, `npm test` vérifie aussi les liens directs React.
+
+Le démarrage ne crée aucun compte de démonstration. Réserver les données
+de démonstration à une base de test, car les mots de passe sont publics.
+
 ## Lancer avec Docker
 
 Docker Desktop doit etre lance avec les conteneurs Linux.
